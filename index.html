@@ -1,0 +1,297 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#175cd3">
+  <title>Orari e spese</title>
+  <style>
+    :root { font-family: system-ui, sans-serif; color: #172033; background: #f3f5f9; }
+    * { box-sizing: border-box; }
+    body { margin: 0; }
+    header { background: #175cd3; color: white; padding: 20px 16px; }
+    header h1 { margin: 0; font-size: 1.4rem; }
+    main { max-width: 850px; margin: auto; padding: 16px; }
+    section, .card { background: white; border-radius: 14px; padding: 16px; margin-bottom: 16px; box-shadow: 0 2px 8px #17203312; }
+    h2 { font-size: 1.1rem; margin: 0 0 14px; }
+    .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+    label { display: block; font-size: .85rem; font-weight: 600; }
+    input, select, textarea, button { width: 100%; font: inherit; border-radius: 9px; }
+    input, select, textarea { margin-top: 5px; padding: 10px; border: 1px solid #ccd3df; background: white; }
+    textarea { min-height: 75px; resize: vertical; }
+    button { border: 0; padding: 11px 14px; background: #175cd3; color: white; font-weight: 700; cursor: pointer; }
+    button.secondary { background: #e9eef8; color: #172033; }
+    button.danger { background: #b42318; }
+    .actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 14px; }
+    .toolbar { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; align-items: end; }
+    .summary { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 12px; }
+    .stat { background: #f3f6fb; padding: 12px; border-radius: 10px; }
+    .stat small { display: block; color: #596579; }
+    .stat strong { font-size: 1.1rem; }
+    .entry { border-top: 1px solid #e5e9f0; padding: 12px 0; }
+    .entry:first-child { border-top: 0; }
+    .entry-head { display: flex; justify-content: space-between; gap: 10px; align-items: start; }
+    .entry p { margin: 6px 0; color: #455166; font-size: .92rem; white-space: pre-wrap; }
+    .entry-actions { display: flex; gap: 6px; min-width: 145px; }
+    .entry-actions button { padding: 7px; font-size: .85rem; }
+    .muted { color: #687386; font-size: .9rem; }
+    .hidden { display: none; }
+    @media (max-width: 520px) {
+      .grid { grid-template-columns: 1fr 1fr; gap: 10px; }
+      .summary { grid-template-columns: 1fr; }
+      .entry-head { display: block; }
+      .entry-actions { margin-top: 8px; }
+    }
+  </style>
+</head>
+<body>
+<header><h1>Orari e spese</h1></header>
+<main>
+  <section>
+    <h2 id="formTitle">Aggiungi una giornata</h2>
+    <form id="dayForm">
+      <input type="hidden" id="editId">
+      <div class="grid">
+        <label>Data<input id="date" type="date" required></label>
+        <label>Presenza
+          <select id="presence">
+            <option>Ufficio</option><option>Casa</option><option>Casa / Cliente</option>
+            <option>Cliente</option><option>Ferie</option><option>Festivo</option>
+          </select>
+        </label>
+        <label>Percorso andata
+          <select id="routeOut">
+            <option>Statale</option><option>Autostrada</option><option>Nessuno</option>
+          </select>
+        </label>
+        <label>Percorso ritorno
+          <select id="routeBack">
+            <option>Statale</option><option>Autostrada</option><option>Nessuno</option>
+          </select>
+        </label>
+        <label>Entrata<input id="start" type="time"></label>
+        <label>Inizio pausa<input id="pauseStart" type="time"></label>
+        <label>Fine pausa<input id="pauseEnd" type="time"></label>
+        <label>Uscita<input id="end" type="time"></label>
+        <label>Straordinario (ore)<input id="overtime" type="number" min="0" step="0.25" value="0"></label>
+        <label>Pranzo (€)<input id="lunch" type="number" min="0" step="0.01" value="0"></label>
+        <label>Benzina (€)<input id="fuel" type="number" min="0" step="0.01" value="0"></label>
+        <label>Autostrada (€)<input id="toll" type="number" min="0" step="0.01" value="0"></label>
+        <label>Rimborsi (€)<input id="reimbursements" type="number" min="0" step="0.01" value="0"></label>
+        <label>Info rimborsi<input id="reimbursementInfo" type="text"></label>
+      </div>
+      <label style="margin-top:12px">Note<textarea id="notes"></textarea></label>
+      <div class="actions">
+        <button type="submit" id="saveButton">Salva giornata</button>
+        <button type="button" class="secondary hidden" id="cancelEdit">Annulla modifica</button>
+      </div>
+    </form>
+  </section>
+
+  <section>
+    <h2>Riepilogo mensile</h2>
+    <div class="toolbar">
+      <label>Mese<input id="month" type="month"></label>
+      <button type="button" class="secondary" id="exportButton">Esporta backup</button>
+    </div>
+    <div class="summary">
+      <div class="stat"><small>Giornate registrate</small><strong id="daysTotal">0</strong></div>
+      <div class="stat"><small>Ore lavorate</small><strong id="hoursTotal">0:00</strong></div>
+      <div class="stat"><small>Spese e rimborsi</small><strong id="moneyTotal">€ 0,00</strong></div>
+    </div>
+    <label style="margin-top:14px">Ripristina backup JSON
+      <input id="importFile" type="file" accept=".json,application/json">
+    </label>
+    <p class="muted">Il ripristino aggiunge i dati del backup a quelli già presenti.</p>
+  </section>
+
+  <section>
+    <h2>Giornate</h2>
+    <div id="entries"></div>
+  </section>
+</main>
+
+<script>
+(() => {
+  const DB_NAME = "orari-spese-db";
+  const STORE = "giornate";
+  let db;
+
+  const $ = id => document.getElementById(id);
+  const euro = n => new Intl.NumberFormat("it-IT", { style: "currency", currency: "EUR" }).format(n || 0);
+  const minutes = time => {
+    if (!time) return 0;
+    const [h, m] = time.split(":").map(Number);
+    return h * 60 + m;
+  };
+  const duration = mins => `${Math.floor(mins / 60)}:${String(mins % 60).padStart(2, "0")}`;
+  const num = id => Number($(id).value) || 0;
+
+  function openDB() {
+    return new Promise((resolve, reject) => {
+      const request = indexedDB.open(DB_NAME, 1);
+      request.onupgradeneeded = () => request.result.createObjectStore(STORE, { keyPath: "id" });
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+  }
+  function allDays() {
+    return new Promise((resolve, reject) => {
+      const request = db.transaction(STORE).objectStore(STORE).getAll();
+      request.onsuccess = () => resolve(request.result.sort((a, b) => b.date.localeCompare(a.date)));
+      request.onerror = () => reject(request.error);
+    });
+  }
+  function saveDay(day) {
+    return new Promise((resolve, reject) => {
+      const request = db.transaction(STORE, "readwrite").objectStore(STORE).put(day);
+      request.onsuccess = resolve;
+      request.onerror = () => reject(request.error);
+    });
+  }
+  function deleteDay(id) {
+    return new Promise((resolve, reject) => {
+      const request = db.transaction(STORE, "readwrite").objectStore(STORE).delete(id);
+      request.onsuccess = resolve;
+      request.onerror = () => reject(request.error);
+    });
+  }
+
+  function resetForm() {
+    $("dayForm").reset();
+    $("editId").value = "";
+    $("date").value = new Date().toLocaleDateString("sv-SE");
+    $("overtime").value = $("lunch").value = $("fuel").value = $("toll").value = $("reimbursements").value = 0;
+    $("formTitle").textContent = "Aggiungi una giornata";
+    $("saveButton").textContent = "Salva giornata";
+    $("cancelEdit").classList.add("hidden");
+  }
+
+  $("dayForm").addEventListener("submit", async event => {
+    event.preventDefault();
+    const id = $("editId").value || crypto.randomUUID();
+    const day = {
+      id, date: $("date").value, presence: $("presence").value,
+      routeOut: $("routeOut").value, routeBack: $("routeBack").value,
+      start: $("start").value, pauseStart: $("pauseStart").value,
+      pauseEnd: $("pauseEnd").value, end: $("end").value,
+      overtime: num("overtime"), lunch: num("lunch"), fuel: num("fuel"),
+      toll: num("toll"), reimbursements: num("reimbursements"),
+      reimbursementInfo: $("reimbursementInfo").value.trim(),
+      notes: $("notes").value.trim()
+    };
+    await saveDay(day);
+    resetForm();
+    render();
+  });
+
+  $("cancelEdit").addEventListener("click", resetForm);
+  $("month").addEventListener("change", render);
+
+  async function render() {
+    const days = await allDays();
+    const month = $("month").value;
+    const filtered = days.filter(d => d.date.startsWith(month));
+    let totalMinutes = 0, totalMoney = 0;
+
+    $("entries").innerHTML = "";
+    filtered.forEach(day => {
+      const worked = Math.max(0, minutes(day.pauseStart) - minutes(day.start)) +
+                     Math.max(0, minutes(day.end) - minutes(day.pauseEnd));
+      const money = day.lunch + day.fuel + day.toll + day.reimbursements;
+      totalMinutes += worked;
+      totalMoney += money;
+
+      const item = document.createElement("article");
+      item.className = "entry";
+      const date = new Date(day.date + "T12:00:00").toLocaleDateString("it-IT");
+      item.innerHTML = `
+        <div class="entry-head">
+          <div><strong>${date} · ${day.presence}</strong>
+            <div class="muted">${duration(worked)} lavorate · ${euro(money)}</div>
+          </div>
+          <div class="entry-actions">
+            <button type="button" class="secondary" data-edit="${day.id}">Modifica</button>
+            <button type="button" class="danger" data-delete="${day.id}">Elimina</button>
+          </div>
+        </div>
+        <p>${[
+          day.start && day.end ? `Orario: ${day.start}–${day.end}` : "",
+          `Percorsi: ${day.routeOut} / ${day.routeBack}`,
+          day.reimbursementInfo ? `Rimborsi: ${day.reimbursementInfo}` : "",
+          day.notes || ""
+        ].filter(Boolean).join(" · ")}</p>`;
+      $("entries").appendChild(item);
+    });
+
+    $("daysTotal").textContent = filtered.length;
+    $("hoursTotal").textContent = duration(totalMinutes);
+    $("moneyTotal").textContent = euro(totalMoney);
+    if (!filtered.length) $("entries").innerHTML = '<p class="muted">Nessuna giornata per questo mese.</p>';
+  }
+
+  $("entries").addEventListener("click", async event => {
+    const editId = event.target.dataset.edit;
+    const deleteId = event.target.dataset.delete;
+    const days = await allDays();
+
+    if (editId) {
+      const day = days.find(d => d.id === editId);
+      if (!day) return;
+      Object.entries(day).forEach(([key, value]) => {
+        const field = $(key);
+        if (field) field.value = value ?? "";
+      });
+      $("editId").value = day.id;
+      $("formTitle").textContent = "Modifica giornata";
+      $("saveButton").textContent = "Salva modifiche";
+      $("cancelEdit").classList.remove("hidden");
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+    if (deleteId && confirm("Eliminare questa giornata?")) {
+      await deleteDay(deleteId);
+      render();
+    }
+  });
+
+  $("exportButton").addEventListener("click", async () => {
+    const backup = { app: "Orari e spese", version: 1, exportedAt: new Date().toISOString(), days: await allDays() };
+    const blob = new Blob([JSON.stringify(backup, null, 2)], { type: "application/json" });
+    const link = document.createElement("a");
+    link.href = URL.createObjectURL(blob);
+    link.download = `backup-orari-${new Date().toLocaleDateString("sv-SE")}.json`;
+    link.click();
+    URL.revokeObjectURL(link.href);
+  });
+
+  $("importFile").addEventListener("change", async event => {
+    const file = event.target.files[0];
+    if (!file) return;
+    try {
+      const backup = JSON.parse(await file.text());
+      if (!Array.isArray(backup.days)) throw new Error("Formato backup non valido");
+      for (const day of backup.days) {
+        if (day.id && day.date) await saveDay(day);
+      }
+      alert(`Backup ripristinato: ${backup.days.length} giornate elaborate.`);
+      render();
+    } catch (error) {
+      alert("Impossibile leggere il backup JSON.");
+    }
+    event.target.value = "";
+  });
+
+  (async () => {
+    try {
+      db = await openDB();
+      $("month").value = new Date().toLocaleDateString("sv-SE").slice(0, 7);
+      resetForm();
+      render();
+    } catch (error) {
+      alert("Il browser non riesce ad aprire l'archivio locale.");
+    }
+  })();
+})();
+</script>
+</body>
+</html>
