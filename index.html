@@ -157,6 +157,31 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+ @media (max-width: 650px) {
+  /* I campi singoli non restano confinati a metà riga */
+  .field-row:has(> .field:only-child) > .field {
+    grid-column: 1 / -1;
+  }
+
+  /* Nei gruppi da tre, il terzo campo va a tutta larghezza */
+  .field-row:has(> .field:nth-child(3)) > .field:nth-child(3) {
+    grid-column: 1 / -1;
+  }
+
+  /* La maschera scorre senza far finire i campi sotto i pulsanti */
+  .dialog {
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding-bottom: 12px;
+  }
+
+  .form-actions {
+    bottom: -12px;
+    z-index: 1;
+    border-top: 1px solid var(--line);
+  }
+}
+
 </style></head>
 <body><header><div class="brand"><div class="logo" aria-hidden="true">O</div><div><div class="eyebrow">Registro presenze</div><h1>Orari</h1></div></div><div class="actions"><button class="btn ghost" id="themeBtn" type="button" aria-label="Cambia tema">☾ Tema</button></div></header>
 <main><div class="heading"><div><div class="eyebrow">Riepilogo personale</div><h2>Giornate</h2><p>Calendario mensile e dettagli dei tuoi orari.</p></div><button class="btn primary" id="addBtn" type="button">＋ Nuova giornata</button></div>
